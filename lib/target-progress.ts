@@ -4,7 +4,7 @@ import {sqlDatabase} from './sql-intake';
 export async function targetProgress(date:string,shift:string,line:string) {
   const rows=await sqlDatabase()`SELECT id,payload->>'line' AS line,payload->'form'->>'shift' AS shift,
     payload->'form'->>'mesin' AS machine,
-    COALESCE(leader_review->>'deliveryPart',payload->'form'->>'part') AS part,
+    COALESCE(leader_review->'corrected'->>'part',leader_review->>'deliveryPart',payload->'form'->>'part') AS part,
     COALESCE(leader_review->'corrected'->>'qtyOk',payload->'form'->>'qtyOk') AS ok
     FROM lkh_reports WHERE leader_review IS NOT NULL
       AND (payload->>'line' ~ '^LINE_[1-8]$' OR (payload->>'line'='LINE_99' AND leader_review->>'testOnly'='true'))

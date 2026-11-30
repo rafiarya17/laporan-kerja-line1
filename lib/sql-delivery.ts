@@ -34,7 +34,7 @@ export async function drainSqlDelivery(budgetMs=55000, call: ReceiverCall=callRe
       const original = job.payload as Submission;
       const firstCorrection = job.leader_review?.deliveryCorrection ?? job.leader_review?.corrected;
       const payload = job.leader_review?.deliveryPart || firstCorrection
-        ? {...original, form: {...original.form,...firstCorrection, part: job.leader_review.deliveryPart || original.form.part}}
+        ? {...original, form: {...original.form,...firstCorrection, part: firstCorrection?.part || job.leader_review.deliveryPart || original.form.part}}
         : original;
       const interval = payload.form.jenisAktivitas === 'DANDORI' ? null : processInterval(payload.form);
       // Early submissions are saved for review, then forwarded when the process has ended.

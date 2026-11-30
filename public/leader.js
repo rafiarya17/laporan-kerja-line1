@@ -229,6 +229,7 @@ async function sendOperation(op){if(op?.body.action==='reviseProduction'&&docume
   const edits=op.body.payload.fields;
   if(edits){
    Object.assign(report.reviewFields,edits);
+   if(edits.part)report.part=edits.part;
    const keys={qtyOk:'ok',qtyRepair:'repair',qtyReject:'reject',jamMulaiProses:'start',jamSelesaiProses:'end',lembur:'overtime',permasalahan:'problem',tindakan:'action'};
    for(const [key,value] of Object.entries(edits))if(keys[key])report.input[keys[key]]=value;
   }
@@ -338,8 +339,9 @@ function appendReviewEditor(report){
  const form=document.createElement('form');form.className='production-review';
  const heading=document.createElement('h3');heading.textContent='Periksa / revisi';
  const fields=document.createElement('div');fields.className='formgrid';
- const labels={qtyOk:'OK',qtyRepair:'Repair',qtyReject:'Reject',jamMulaiProses:'Jam mulai proses',jamSelesaiProses:'Jam selesai proses',lembur:'Lembur',kendala:'Ada kendala?',kendala4M:'Klasifikasi kendala',permasalahan:'Masalah',tindakan:'Tindakan',pic:'PIC',jamMulaiKendala:'Jam mulai kendala',jamSelesaiKendala:'Jam selesai kendala',tahapDandori:'Tahap dandori',hasilDandori:'Hasil dandori',catatanDandori:'Catatan dandori'};
- const choices={lembur:['Yes','No'],kendala:['Ada','Tidak'],kendala4M:['','MANUSIA','MESIN','MATERIAL','METODE',...(report.line==='LINE_8'?['DANDORY']:[])],tahapDandori:['MULAI BARU','LANJUTAN SHIFT SEBELUMNYA'],hasilDandori:['SELESAI - SIAP PRODUKSI','BELUM SELESAI - LANJUT SHIFT BERIKUTNYA']};
+ const labels={part:'Part pada mesin ini',qtyOk:'OK',qtyRepair:'Repair',qtyReject:'Reject',jamMulaiProses:'Jam mulai proses',jamSelesaiProses:'Jam selesai proses',lembur:'Lembur',kendala:'Ada kendala?',kendala4M:'Klasifikasi kendala',permasalahan:'Masalah',tindakan:'Tindakan',pic:'PIC',jamMulaiKendala:'Jam mulai kendala',jamSelesaiKendala:'Jam selesai kendala',tahapDandori:'Tahap dandori',hasilDandori:'Hasil dandori',catatanDandori:'Catatan dandori'};
+ const parts=(data.catalog||[]).filter(item=>item.line===report.line&&item.machine===report.machine).map(item=>item.part);
+ const choices={part:[...new Set([report.part,...parts])],lembur:['Yes','No'],kendala:['Ada','Tidak'],kendala4M:['','MANUSIA','MESIN','MATERIAL','METODE',...(report.line==='LINE_8'?['DANDORY']:[])],tahapDandori:['MULAI BARU','LANJUTAN SHIFT SEBELUMNYA'],hasilDandori:['SELESAI - SIAP PRODUKSI','BELUM SELESAI - LANJUT SHIFT BERIKUTNYA']};
  for(const [key,value] of Object.entries(report.reviewFields)){
   const label=document.createElement('label');label.textContent=labels[key];
   const control=document.createElement(choices[key]?'select':'input');

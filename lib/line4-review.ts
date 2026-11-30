@@ -14,7 +14,7 @@ export function isLine4Decision(command: {id?: unknown} | null | undefined) {
 
 type Command = {id: string; requestId: string; expectedHash: string; decision: string; reason: string; fields?: Record<string,string>};
 
-const productionFields = ['qtyOk','qtyRepair','qtyReject','jamMulaiProses','jamSelesaiProses','lembur','kendala','kendala4M','permasalahan','tindakan','pic','jamMulaiKendala','jamSelesaiKendala'] as const;
+const productionFields = ['part','qtyOk','qtyRepair','qtyReject','jamMulaiProses','jamSelesaiProses','lembur','kendala','kendala4M','permasalahan','tindakan','pic','jamMulaiKendala','jamSelesaiKendala'] as const;
 const dandoriFields = ['tahapDandori','hasilDandori','catatanDandori'] as const;
 const editable: readonly string[] = [...productionFields,...dandoriFields];
 function reviewFields(form: Submission['form']) {
@@ -45,7 +45,7 @@ export async function approveLine4(command: Command, leaderValue: unknown) {
       const allowed: readonly string[]=reviewFields(row.payload.form);
       if(Object.keys(edits).some(k=>!allowed.includes(k)))return fail('INVALID_CORRECTION');
       corrected={...row.review.corrected,...edits};
-      const form={...row.payload.form,...corrected,part:row.review.deliveryPart||row.payload.form.part};
+      const form={...row.payload.form,...corrected,part:corrected.part||row.review.deliveryPart||row.payload.form.part};
       const errors=validateSubmission({...row.payload,form},(await intakeMaster()).mapping,Date.now(),EARLY_PRODUCTION_MINUTES);
       if(errors.length)return fail(errors.join(' '));
     }
@@ -126,7 +126,7 @@ export async function line4ReviewSnapshot(date: string, shift: string, line: str
         else state = interval.end > now ? 'WAITING_PROCESS_END' : 'TF_WEB_READY';
       }
     }
-    const part=row.review.deliveryPart||form.part;
+    const part=row.review.corrected?.part||row.review.deliveryPart||form.part;
     const ctKey=JSON.stringify([row.payload.line,form.mesin,part]);
     reports.push({
       ...(webOnly?{ctCheck:reviewCt(row.payload.line,form,catalog?.rates?.[ctKey],catalog?.part_specs?.[ctKey],catalog?.day??null)}:{}),
@@ -140,7 +140,7 @@ export async function line4ReviewSnapshot(date: string, shift: string, line: str
       testOnly:row.review.testOnly===true, mirrorState:row.mirror_blocked?'REVIEW':row.mirror_state,
       ...(row.review.revisionId ? {lastRevision:row.review.lastRevision} : {}),
       ...(webOnly && approved && !row.review.testOnly ? {sheetDelivery:row.delivery_state} : {}),
-      reviewFields:Object.fromEntries(reviewFields(form).map(k=>[k,form[k]])),
+      reviewFields:Object.fromEntries(reviewFields(form).map(k=>[k,k==='part'?part:form[k]])),
       input: {ok:Number(form.qtyOk),repair:Number(form.qtyRepair),reject:Number(form.qtyReject),
         start:form.jamMulaiProses,end:form.jamSelesaiProses,overtime:form.lembur,problem:form.permasalahan,action:form.tindakan},
     });

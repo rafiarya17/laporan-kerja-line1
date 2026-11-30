@@ -1,9 +1,9 @@
 import {invalidateCardData} from './telegram-card-cache';
-import { sqlDatabase } from './sql-intake';
+import { intakeMaster, sqlDatabase } from './sql-intake';
 import { validateSubmission, EARLY_PRODUCTION_MINUTES, type Submission } from './lkh';
 
 export const sheetFields: Record<string,string> = {
-  qtyOk:'ok', qtyRepair:'repair', qtyReject:'reject', jamMulaiProses:'start', jamSelesaiProses:'end',
+  part:'part', qtyOk:'ok', qtyRepair:'repair', qtyReject:'reject', jamMulaiProses:'start', jamSelesaiProses:'end',
   lembur:'overtime', kendala:'hasIssue', kendala4M:'issue4m', permasalahan:'problem', tindakan:'action',
   pic:'pic', jamMulaiKendala:'issueStart', jamSelesaiKendala:'issueEnd',
 };
@@ -32,11 +32,16 @@ export async function reviseApproved(cmd:Revision,leader:unknown) {
     (payload->>'line'='LINE_99' AND leader_review->>'testOnly'='true'))`;
   if(!row || (row.review.revisionId||row.review.requestId)!==cmd.version)return await existing() || reject('VERSION_CHANGED_REFRESH');
   const payload=row.payload as Submission;
-  const previous={...payload.form,...row.review.corrected,part:row.review.deliveryPart||payload.form.part};
+  const previous={...payload.form,...row.review.corrected,part:row.review.corrected?.part||row.review.deliveryPart||payload.form.part};
   if(previous.jenisAktivitas==='DANDORI')return reject('INVALID_CORRECTION');
   if(Object.entries(fields).every(([k,v])=>v===previous[k]))return reject('NO_CHANGES');
-  // Identity fields cannot be edited here. Historical operators and parts remain valid for their original report.
-  const master={[payload.line]:{operators:previous.operator,mesin_part_mapping:{[previous.mesin]:{options:[previous.part]}}}};
+  let options=[previous.part];
+  if (Object.hasOwn(fields,'part')) {
+    const {mapping}=await intakeMaster();
+    options=mapping[payload.line]?.mesin_part_mapping[previous.mesin]?.options || [];
+    if (!options.includes(fields.part) || fields.part.length>250) return reject('MASTER_SELECTION_INVALID');
+  }
+  const master={[payload.line]:{operators:previous.operator,mesin_part_mapping:{[previous.mesin]:{options}}}};
   const errors=validateSubmission({...payload,form:{...previous,...fields}},master,Date.now(),EARLY_PRODUCTION_MINUTES);
   if(errors.length)return reject(errors.join(' '));
   const before=JSON.stringify(Object.fromEntries(Object.keys(fields).map(k=>[k,previous[k]])));

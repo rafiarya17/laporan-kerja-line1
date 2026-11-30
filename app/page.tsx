@@ -47,6 +47,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionSlow, setSubmissionSlow] = useState(false);
   const [lineSelected, setLineSelected] = useState<string>(actor?.lines[0]||"LINE_1");
+  const [showHelpers, setShowHelpers] = useState(false);
   const [formData, setFormData] = useState(initialForm);
   const [toast, setToast] = useState<{ type: "success" | "error"; msg: string } | null>(null);
 
@@ -418,6 +419,14 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
                 <input name="operatorLainnya" type="text" required maxLength={100} value={formData.operatorLainnya} onChange={handleChange} className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-gray-900" />
               </label> : (
               <div className="space-y-2 md:col-span-2 mt-2">
+                {reporter && <label className="flex min-h-12 items-center gap-3 font-semibold text-gray-800">
+                  <input type="checkbox" checked={showHelpers || formData.operator.length > 0}
+                    onChange={event => {
+                      setShowHelpers(event.target.checked);
+                      if (!event.target.checked) setFormData(prev => ({...prev, operator: [], operatorLainnya: ""}));
+                    }} /> Ada helper
+                </label>}
+                {(!reporter || showHelpers || formData.operator.length > 0) && <>
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-semibold text-gray-700">{reporter ? "Helper / operator tambahan (opsional)" : "Nama Operator *"}</label>
                   {formData.operator.length > 0 && (
@@ -443,6 +452,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
                       className="w-full mt-3 border-gray-300 border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white text-gray-900 shadow-sm" />
                   </div>
                 </div>
+                </>}
               </div>)}
             </div>
           </div>

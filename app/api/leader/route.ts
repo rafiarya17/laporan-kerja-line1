@@ -41,7 +41,7 @@ export async function POST(r:Request){
     const reports=sample.data.reports.filter(report=>!b.line||report.line===b.line).map(report=>({
      ...report,reviewSource:'LINE4_WEB',viewOnly:false,hash:'preview',revisionVersion:'preview-version',
      testOnly:report.line==='LINE_99',state:report.line==='LINE_99'?'TEST_APPROVED':'TF_WEB_READY',
-     reviewFields:{qtyOk:String(report.input.ok),qtyRepair:String(report.input.repair),qtyReject:String(report.input.reject),
+     reviewFields:{part:report.part,qtyOk:String(report.input.ok),qtyRepair:String(report.input.repair),qtyReject:String(report.input.reject),
       jamMulaiProses:report.input.start,jamSelesaiProses:report.input.end,lembur:'No'},
     }));
     return Response.json({...sample,data:{...sample.data,reports}},{headers:previewHeaders});
