@@ -1,4 +1,4 @@
-import {leaderInputAccountId} from "@/lib/operator-directory";
+import {washingInternId, leaderInputAccountId} from "@/lib/operator-directory";
 import {actorMatches, claimReport, cookie, endSession, releaseReport, sameRequestOrigin, sessionState} from "@/lib/operator-login";
 import { after } from "next/server";
 import { requiresProductionReview, sqlIntakeEnabled, sqlSubmissionEnabled, submitSqlReport } from "@/lib/sql-intake";
@@ -27,7 +27,11 @@ export async function POST(request: Request) {
     const singleReportSession = enabled && actor?.id !== leaderInputAccountId;
     if(enabled) {
       if(!actor || actor.id!==request.headers.get("x-lkh-actor"))return fail("Masuk dengan NIK pelapor untuk mengirim laporan.",401);
-      if(singleReportSession && !actorMatches(actor.name,payload))return fail("Nama pelapor harus sesuai dengan sesi operator.",403);
+      if(actor.id === washingInternId) {
+        if(payload?.line !== "LINE_PENCUCIAN") return fail("Akun PKL hanya untuk Line Pencucian.",403);
+        const name=payload.form?.operatorLainnya;
+        if(payload.form?.operator?.length !== 1 || payload.form.operator[0] !== "__other_option__" || typeof name !== "string" || !name.trim() || name.length>100 || /[,;]/.test(name)) return fail("Isi satu nama petugas PKL.",400);
+      } else if(singleReportSession && !actorMatches(actor.name,payload))return fail("Nama pelapor harus sesuai dengan sesi operator.",403);
       if(!/^LKH(?:99)?-[0-9a-f-]{36}$/i.test(payload.id))return fail("ID laporan tidak valid.",400);
       if(singleReportSession && !await claimReport(request,payload.id))return fail("Sesi sudah digunakan. Masuk kembali untuk melanjutkan.",401);
     }

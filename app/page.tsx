@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect, useRef } from "react";
 import { OperatorAccess } from "./OperatorAccess";
-import {leaderInputAccountId, includeReporter, type OperatorActor} from "@/lib/operator-directory";
+import {washingInternId, leaderInputAccountId, includeReporter, type OperatorActor} from "@/lib/operator-directory";
 import Image from "next/image";
 import MAPPING_FORM from "../constants/formMapping.json";
 
@@ -40,7 +40,8 @@ export default function LaporanKerjaForm() {
 }
 function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;finish:(message:string)=>void;switchUser:()=>Promise<void>;refresh:()=>Promise<void>}) {
   const isLeader = actor?.id === leaderInputAccountId;
-  const reporter = isLeader ? null : actor;
+  const isIntern = actor?.id === washingInternId;
+  const reporter = isLeader || isIntern ? null : actor;
   const suffix=actor ? ":"+actor.id : "";
   const DRAFT_KEY=LEGACY_DRAFT+suffix, PENDING_KEY=LEGACY_PENDING+suffix, RECEIPT_KEY=LEGACY_RECEIPT+suffix;
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -195,7 +196,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (inFlight.current || (!connection.ready && !pending) || !storageAvailable) return;
-    const payload: Submission = pending || {id: (lineSelected === "LINE_99" ? "LKH99-" : "LKH-") + crypto.randomUUID(), line: lineSelected, form: reporter ? includeReporter(formData,reporter.name,listOperator,lineSelected) : formData};
+    const payload: Submission = pending || {id: (lineSelected === "LINE_99" ? "LKH99-" : "LKH-") + crypto.randomUUID(), line: lineSelected, form: isIntern ? {...formData,operator:["__other_option__"],operatorLainnya:formData.operatorLainnya.trim()} : reporter ? includeReporter(formData,reporter.name,listOperator,lineSelected) : formData};
     const now = Date.now();
     const errors = pending ? [] : validateSubmission(payload, mapping, now, EARLY_PRODUCTION_MINUTES);
     if (errors.length) { setToast({type: "error", msg: errors.join(" ")}); window.scrollTo({top: 0, behavior: "smooth"}); return; }
@@ -227,7 +228,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
       localStorage.setItem(RECEIPT_KEY, JSON.stringify(result.receipt));
       localStorage.removeItem(PENDING_KEY); localStorage.removeItem(DRAFT_KEY);
       sessionStorage.removeItem("lkh-pending-owner");
-      if(reporter){finish("Laporan "+payload.id+" tersimpan. Sesi "+reporter.name+" selesai.");return;}
+      if(actor && !isLeader){finish("Laporan "+payload.id+" tersimpan. Sesi "+actor.name+" selesai.");return;}
       setReceipt(result.receipt); setPending(null); setFormData(initialForm); setDraftAvailable(false);
       setToast({type: "success", msg: result.receipt.state === "SQL_SAVED" && result.receipt.mode === "test" ? "Data uji tersimpan di SQL. Uji ini belum meneruskan laporan ke leader atau TF Slip." : payload.line === "LINE_99" && result.receipt.awaitingLeader ? "Laporan uji tersimpan di Web App dan menunggu pemeriksaan leader Line 99." : result.receipt.awaitingLeader ? "Laporan produksi tersimpan dan menunggu persetujuan leader sebelum masuk TF Slip." : result.receipt.state === "SQL_SAVED" && payload.line === "LINE_99" ? "Laporan uji tersimpan dan akan muncul di antrean verifikasi Line 99." : result.receipt.state === "SQL_SAVED" ? "Laporan tersimpan di database SQL. Penerusan ke sistem leader dan TF Slip berjalan otomatis. Tidak perlu kirim ulang." : result.receipt.mode === "test" ? "Data uji tersimpan di tempat pengujian." : payload.line === "LINE_99" ? "Laporan uji tersimpan. Tunggu muncul di dashboard leader, lalu revisi atau setujui sebelum terbit di TF Slip." : "Laporan tersimpan dan masuk antrean. Belum berarti terbit di TF Slip."});
       window.scrollTo({top: 0, behavior: "smooth"});
@@ -243,7 +244,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
   };
 
   // --- Progress step ---
-  const step1Done = !!(formData.tanggal && formData.shift && formData.mesin && (reporter || formData.operator.length));
+  const step1Done = !!(formData.tanggal && formData.shift && formData.mesin && (isIntern ? formData.operatorLainnya.trim() : reporter || formData.operator.length));
   const step2Done = isLine8 ? !!(formData.part && formData.jenisAktivitas) : !!formData.part;
   const step3Done = showDandori
     ? !!(formData.tanggalMulaiDandori && formData.jamMulaiDandori && formData.tanggalSelesaiDandori &&
@@ -363,7 +364,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
                   onChange={handleLineChange}
                   className="w-full border-gray-300 border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-blue-50 text-blue-900 font-bold shadow-sm"
                 >
-                  {Object.keys(mapping).map((l) => (
+                  {Object.keys(mapping).filter(l=>!isIntern || l==="LINE_PENCUCIAN").map((l) => (
                     <option key={l} value={l}>{l === "LINE_99" ? "LINE 99 — Uji" : l === "LINE_PENCUCIAN" ? "Line Pencucian" : l.replace("_", " ")}</option>
                   ))}
                 </select>
@@ -413,6 +414,9 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
               </div>
 
               {/* OPERATOR */}
+              {isIntern ? <label className="block md:col-span-2 text-sm font-semibold text-gray-700">Nama petugas PKL *
+                <input name="operatorLainnya" type="text" required maxLength={100} value={formData.operatorLainnya} onChange={handleChange} className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 text-gray-900" />
+              </label> : (
               <div className="space-y-2 md:col-span-2 mt-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-semibold text-gray-700">{reporter ? "Helper / operator tambahan (opsional)" : "Nama Operator *"}</label>
@@ -439,7 +443,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
                       className="w-full mt-3 border-gray-300 border p-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white text-gray-900 shadow-sm" />
                   </div>
                 </div>
-              </div>
+              </div>)}
             </div>
           </div>
 
