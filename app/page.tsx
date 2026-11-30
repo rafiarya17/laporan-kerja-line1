@@ -278,52 +278,41 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
 
   const colorMap: Record<string, string> = {
     green: "text-green-700 focus:ring-green-500 bg-green-50",
-    orange: "text-orange-600 focus:ring-orange-500 bg-orange-50",
+    orange: "text-orange-800 focus:ring-orange-500 bg-orange-50",
     red: "text-red-700 focus:ring-red-500 bg-red-50",
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 font-sans pb-52 sm:pb-36">
+    <div className="lkh-report min-h-screen bg-slate-100 font-sans pb-52 sm:pb-36">
       {actor && <div className="sticky top-0 z-50 border-b border-slate-300 bg-white shadow-sm"><div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-2 text-slate-900"><div><p className="text-sm text-slate-600">{isLeader ? "Penginput aktif" : "Pelapor aktif"} · {lineSelected.replace("_"," ")}</p><strong>{actor.name}</strong></div><button type="button" disabled={isSubmitting} onClick={switchUser} className="min-h-12 rounded-xl border border-slate-400 px-4 font-semibold">Ganti operator</button></div></div>}
       {/* HEADER */}
-      <div className="bg-gradient-to-br from-blue-900 via-blue-800 to-blue-600 h-56 w-full absolute top-0 z-0 rounded-b-[2.5rem] shadow-xl"></div>
-
-      <div className="relative z-10 max-w-4xl mx-auto px-4 pt-10">
-        <div className="text-center mb-6 flex flex-col items-center justify-center">
-          <div className="bg-white px-6 py-3 rounded-2xl shadow-md mb-4 inline-flex items-center justify-center border border-gray-100">
-            <Image width={240} height={64} unoptimized
-              src="/logo-berlindo.png"
-              alt="Logo PT Berlindo Mitra Utama"
-              className="h-10 md:h-12 w-auto object-contain"
-              onError={(e) => (e.currentTarget.style.display = "none")}
-            />
-          </div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight drop-shadow-md">
-            Laporan Harian Kerja
-          </h1>
-          <p className="text-blue-100 mt-2 font-medium tracking-wide">Production System — Berlindo</p>
-        </div>
-
-        {/* STEP INDICATOR */}
-        <div className="flex items-center justify-center gap-2 mb-6">
-          {[
-            { n: 1, done: step1Done },
-            { n: 2, done: step2Done },
-            { n: 3, done: step3Done },
-          ].map((s, i) => (
-            <div key={s.n} className="flex items-center">
-              <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                  s.done ? "bg-green-400 text-green-900" : "bg-white/30 text-white border border-white/40"
-                }`}
-              >
-                {s.done ? "✓" : s.n}
-              </div>
-              {i < 2 && <div className="w-8 h-0.5 bg-white/30 mx-1" />}
+      <header className="bg-blue-950 text-white">
+        <div className="mx-auto max-w-4xl px-4 py-5 sm:py-7">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="shrink-0 rounded-lg bg-white px-3 py-2">
+              <Image width={240} height={64} unoptimized src="/logo-berlindo.png"
+                alt="Berlindo Mitra Utama" className="h-7 w-auto object-contain sm:h-9"
+                onError={(e) => (e.currentTarget.style.display = "none")} />
             </div>
-          ))}
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Laporan Harian Kerja</h1>
+          </div>
+          <ol aria-label="Progres pengisian" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-blue-700 pt-3">
+            {[
+              { label: "Informasi dasar", done: step1Done },
+              { label: "Part", done: step2Done },
+              { label: "Hasil", done: step3Done },
+            ].map((step, i) => (
+              <li key={step.label} className="flex items-center gap-2 text-sm font-semibold">
+                <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.done ? "bg-green-200 text-green-950" : "border border-blue-300 text-white"}`}>
+                  {step.done ? "✓" : i + 1}
+                </span>
+                {step.label}{step.done && <span className="sr-only"> selesai</span>}
+              </li>
+            ))}
+          </ol>
         </div>
-
+      </header>
+      <div className="mx-auto max-w-4xl px-4 pt-5">
       {/* TOAST */}
       {toast && (
         <div className="relative z-[60] mx-auto pt-4 w-[92%] max-w-4xl">
@@ -340,7 +329,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
       )}
 
 
-        <div className="bg-white border border-blue-200 rounded-2xl p-5 mb-6 text-slate-800 space-y-3" role="status">
+        <div className="bg-white border border-blue-200 rounded-2xl p-4 mb-5 text-slate-800 space-y-3" role="status">
           <p className="font-bold">{connection.mode === "test" ? "Versi pengujian • tidak masuk TF Slip produksi" : connection.mode === "production" ? "Laporan operasional" : "Form laporan kerja"}</p>
           <p className="text-sm">{connection.ready ? "Master terhubung. Pengiriman menunggu konfirmasi penyimpanan." : connection.source === "loading" ? "Memeriksa koneksi penerima…" : "Penerima belum siap. Kamu bisa mencoba isian; pengiriman dinonaktifkan."}</p>
           {!["live", "sql-master", "sql-preview"].includes(connection.source) && <p className="text-sm text-amber-800">Dropdown menggunakan salinan master. Sinkronisasi langsung tersedia setelah penerima dihubungkan.</p>}
@@ -357,7 +346,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
         <form onSubmit={handleSubmit} className="space-y-6">
           <fieldset disabled={isSubmitting || !!pending} className="space-y-6 disabled:opacity-70">
           {/* SECTION 1 */}
-          <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 md:p-8">
+          <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6 md:p-8">
             <h2 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-3 border-b pb-3">
               <span className="bg-blue-100 text-blue-800 w-8 h-8 rounded-full flex items-center justify-center text-sm shadow-sm">1</span>
               Informasi Dasar
@@ -457,7 +446,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
           {/* SECTION 2: PART */}
           <div className={`grid transition-[grid-template-rows] duration-500 ease-in-out ${formData.mesin ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
             <div className="overflow-hidden">
-              <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 md:p-8 mt-2">
+              <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6 md:p-8 mt-2">
                 <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-3 border-b pb-3">
                   <span className="bg-blue-100 text-blue-800 w-8 h-8 rounded-full flex items-center justify-center text-sm shadow-sm">2</span>
                   Detail Part <span className="text-orange-600 ml-1">({formData.mesin})</span>
@@ -513,7 +502,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
 
           {/* SECTION 3: HASIL PRODUKSI (Line 1-7 selalu; Line 8 hanya jika PRODUKSI) */}
           {showProduction && (!isLine8 || formData.jenisAktivitas === "PRODUKSI") && (
-            <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 md:p-8">
+            <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6 md:p-8">
               <h2 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-3 border-b pb-3">
                 <span className="bg-blue-100 text-blue-800 w-8 h-8 rounded-full flex items-center justify-center text-sm shadow-sm">3</span>
                 Hasil Produksi
@@ -766,7 +755,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
 
           </fieldset>
           {/* STICKY SUBMIT */}
-          <div className="fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-md border-t border-gray-200 p-4 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+          <div className="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 p-4 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
             <div role="status" aria-live="polite" aria-atomic="true" className="max-w-4xl mx-auto">
               {isSubmitting ? (
                 <div className="flex items-center gap-3 mb-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-950">
@@ -789,7 +778,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
               {!connection.ready && connection.source !== "loading" && !pending &&
                 <button type="button" className="rounded-xl border px-4 py-3 font-bold" onClick={() => setMasterAttempt(n => n + 1)}>Muat ulang master</button>}
               <button type="submit" aria-busy={isSubmitting} disabled={isSubmitting || (!connection.ready && !pending) || !storageAvailable}
-                className="w-full sm:w-auto px-10 py-3.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-extrabold text-lg shadow-lg shadow-orange-200 transition-all disabled:opacity-70 disabled:cursor-not-allowed">
+                className="w-full sm:w-auto px-10 py-3.5 bg-orange-700 hover:bg-orange-800 text-white rounded-xl font-extrabold text-lg shadow-lg shadow-orange-200 transition-all disabled:bg-slate-200 disabled:text-slate-700 disabled:shadow-none disabled:cursor-not-allowed">
                 {isSubmitting ? "Sedang mengirim…" : (pending ? "Coba Kirim Ulang" : !connection.ready ? "Menunggu koneksi" : connection.mode === "test" ? "Kirim Data Uji" : "Kirim Laporan")}
               </button>
             </div>
