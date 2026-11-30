@@ -41,8 +41,11 @@ export function OperatorAccess({children}:{children:(actor:OperatorActor|null,ac
   </>;
   return <main className="min-h-screen bg-slate-100 px-4 py-12 text-slate-900">
     <section className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="mb-4 flex justify-center border-b border-slate-100 pb-4"><img src="/berlindo-512.png" alt="Lambang Berlindo" width={184} height={100} className="h-24 w-44 object-cover" /></div>
-      <p className="text-sm font-semibold text-blue-800">Berlindo · Laporan Harian Kerja</p>
+      <div className="mb-5 flex justify-center border-b border-slate-100 pb-5">
+        <img src="/logo-berlindo.png" alt="Berlindo Mitra Utama" width={444} height={148}
+          className="block h-auto w-full max-w-72 object-contain mix-blend-multiply" />
+      </div>
+      <p className="text-sm font-semibold text-blue-800">Laporan Harian Kerja</p>
       <h1 className="mt-2 mb-5 text-2xl font-bold">Masuk operator</h1>
       {message && <p role="status" className="mb-4 rounded-lg bg-green-50 p-3 text-green-900">{message}</p>}
       {error && <p role="alert" className="mb-4 text-red-800">{error}</p>}
