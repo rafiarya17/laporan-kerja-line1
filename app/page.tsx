@@ -331,7 +331,9 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
       )}
 
 
-        <div className="bg-white border border-blue-200 rounded-2xl p-4 mb-5 text-slate-800 space-y-3" role="status">
+        {connection.ready && connection.mode==="production" && ["live","sql-master"].includes(connection.source) && storageAvailable && !pending && !receipt && !draftAvailable
+          ? <p role="status" className="mb-3 flex items-center gap-2 text-sm font-semibold text-green-800"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-green-600" />Master terhubung</p>
+          : <div className="bg-white border border-blue-200 rounded-2xl p-4 mb-5 text-slate-800 space-y-3" role="status">
           <p className="font-bold">{connection.mode === "test" ? "Versi pengujian • tidak masuk TF Slip produksi" : connection.mode === "production" ? "Laporan operasional" : "Form laporan kerja"}</p>
           <p className="text-sm">{connection.ready ? "Master terhubung. Pengiriman menunggu konfirmasi penyimpanan." : connection.source === "loading" ? "Memeriksa koneksi penerima…" : "Penerima belum siap. Kamu bisa mencoba isian; pengiriman dinonaktifkan."}</p>
           {!["live", "sql-master", "sql-preview"].includes(connection.source) && <p className="text-sm text-amber-800">Dropdown menggunakan salinan master. Sinkronisasi langsung tersedia setelah penerima dihubungkan.</p>}
@@ -339,7 +341,7 @@ function ReportForm({actor,finish,switchUser,refresh}:{actor:OperatorActor|null;
           {draftAvailable && !pending && <button type="button" onClick={restoreDraft} className="font-bold text-blue-800 underline">Pulihkan draft sebelumnya</button>}
           {pending && <p className="text-sm text-amber-900 break-all">ID laporan: <strong>{pending.id}</strong>. {isSubmitting ? "Sedang menunggu konfirmasi penyimpanan." : "Gunakan Coba Kirim Ulang untuk melanjutkan dengan ID yang sama."}</p>}
           {receipt && <p className="text-sm break-all">{pending && pending.id !== receipt.id ? "Bukti laporan sebelumnya (bukan laporan yang sedang menunggu): " : "Bukti penerimaan terakhir: "}<strong>{receipt.id}</strong> — {receipt.state === "SQL_SAVED" && receipt.mode === "test" ? "DATA UJI TERSIMPAN DI SQL" : receipt.awaitingLeader ? "TERSIMPAN — MENUNGGU VERIFIKASI LEADER" : receipt.state === "SQL_SAVED" && receipt.id.startsWith("LKH99-") ? "UJI TERSIMPAN — BELUM TERBIT TF SLIP" : receipt.state === "SQL_SAVED" ? "TERSIMPAN DI SQL — PENERUSAN OTOMATIS, BELUM KONFIRMASI TF SLIP" : receipt.state === "TEST_SAVED" ? "DATA UJI TERSIMPAN" : receipt.id.startsWith("LKH99-") ? "UJI TERSIMPAN / ANTREAN VERIFIKASI LEADER, BELUM TERBIT TF SLIP" : "TERSIMPAN / MASUK ANTREAN, BELUM KONFIRMASI TF SLIP"}</p>}
-        </div>
+        </div>}
         {lineSelected === "LINE_99" && <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 mb-6 text-amber-950" role="note">
           <p className="font-bold">{connection.source === "sql-preview" ? "Line 99 — Uji penerimaan SQL" : "Line 99 — Pengujian alur lengkap"}</p>
           <p className="text-sm mt-2">{connection.source === "sql-preview" ? "Data uji berhenti di SQL; belum diteruskan ke leader atau TF Slip." : "Gunakan mesin dummy dan part BODY_DUMMY-*. Laporan diteruskan ke dashboard leader untuk diperiksa, direvisi, atau disetujui. Hasil persetujuan tersedia di Pemeriksaan Web dengan penanda Uji, terpisah dari TF Slip produksi."}</p>

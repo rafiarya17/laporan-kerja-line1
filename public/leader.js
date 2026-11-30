@@ -27,7 +27,7 @@ function addOperatorTargetLinks(items) {
  });
 }
 function notify(text,error=false,inDialogs=true){$('notice').textContent=text;$('notice').className=error?'error':'';if(inDialogs)document.querySelectorAll('dialog[open]').forEach(d=>{let e=d.querySelector('.feedback');if(!e){e=document.createElement('p');e.className='feedback';d.prepend(e);}e.textContent=text;});}
-function actor(){const v=$('leader').value.trim();if(v.length<2)throw Error('Isi nama leader terlebih dahulu.');localStorage.setItem('berlindo-leader-name',v);return v;}
+function actor(){const v=$('leader').value.trim();if(v.length<2){$('filterToggle').setAttribute('aria-expanded','true');updateFilters();$('leader').focus();throw Error('Isi nama leader terlebih dahulu.');}localStorage.setItem('berlindo-leader-name',v);return v;}
 const messages={OPEN_NATIVE_REVISION:'Laporan ini dikelola di Web App. Pilih sumber Laporan Web App untuk merevisinya.',NO_CHANGES:'Ubah setidaknya satu isian untuk menyimpan revisi.',WEB_REVIEW_UNAVAILABLE:'Laporan Web App belum tersedia. Coba muat ulang.',INVALID_REVIEW_FILTER:'Periksa tanggal, shift, dan line.',LEADER_NOT_CONFIGURED:'Laporan Google Sheets belum dapat dimuat.',LINE4_INVALID_APPROVAL:'Gunakan Setujui pada laporan web produksi yang menunggu verifikasi.',LINE4_APPROVAL_NOT_FOUND:'Laporan ini tidak ada dalam antrean verifikasi web produksi.',LINE4_ALREADY_DECIDED:'Laporan sudah diproses. Muat ulang untuk melihat status terbaru.',LEADER_NAME_REQUIRED:'Isi nama leader yang valid.',TARGET_QTY_REQUIRED:'Isi target OK (pcs) untuk setiap item. Muat ulang halaman jika kolom qty belum muncul.',TARGET_QTY_INVALID:'Target OK harus bilangan bulat 1–999.999.999 pcs.',DUPLICATE_TARGET_QTY_CONFLICT:'Item yang sama memiliki target qty berbeda. Pilih satu target per mesin–part.',VERSION_CHANGED_REFRESH:'Data berubah di perangkat lain. Muat ulang dan periksa versi terbaru.',MASTER_SELECTION_INVALID:'Pilihan mesin/part sudah tidak sesuai master. Muat ulang master.',BUSY_RETRY_SAME_ID:'Penyimpanan sedang digunakan sebentar. Coba lagi dengan ID yang sama.',LEADER_DISABLED:'Dashboard belum diaktifkan pada penerima.',PILOT_ONLY:'Persetujuan produksi asli belum diaktifkan; pengujian hanya Line 99.',REASON_REQUIRED:'Isi alasan minimal 5 karakter.',REQUEST_ID_CONFLICT:'ID permintaan memiliki isi berbeda. Simpan ID dan minta pemeriksaan admin.',LEADER_UNCONFIRMED_RETRY_SAME_ID:'Konfirmasi belum diterima. Gunakan Coba lagi; ID permintaan tetap sama.'};
 async function api(body,signal){const r=await andonFetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal,cache:'no-store'},80000);let b;try{b=await r.json();}catch{throw Error('Respons belum dapat dikonfirmasi.');}if(!r.ok||!b.ok){const e=Error(messages[b.error]||b.error||'Koneksi belum berhasil.');e.confirmed=r.status<500&&!['BUSY_RETRY_SAME_ID'].includes(b.error);throw e;}return b;}
 function reportSource(){return $('reportSource').value;}
@@ -102,7 +102,21 @@ function targetCard(t){
   </div>
  </article>`;
 }
-function render(){updateOperatorLinks();$('stats').hidden=tab==='reports';const v=view(),s=summarizeView(v);summaryCards(s);if(!contextMatches()||data.reportsLoaded===false){$('stats').querySelectorAll('b').forEach((b,i)=>{if(i>0||!contextMatches())b.textContent='—';});}$('heroDate').textContent=$('date').value;$('heroShift').textContent=shiftLabel($('shift').value);$('reportCount').textContent=v.reports.length?'('+v.reports.length+')':'';
+function updateFilters(){
+ const button=$('filterToggle');
+ const reports=tab==='reports';
+ document.body.classList.toggle('checking-reports',reports);
+ button.hidden=!reports;
+ const expanded=button.getAttribute('aria-expanded')==='true';
+ $('leaderFilters').hidden=reports&&!expanded;
+ button.textContent='Filter · '+[$('date').value,$('shift').selectedOptions[0]?.text,$('line').selectedOptions[0]?.text].filter(Boolean).join(' · ');
+}
+$('filterToggle').onclick=()=>{
+ const button=$('filterToggle');
+ button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded')!=='true'));
+ updateFilters();
+};
+function render(){updateFilters();updateOperatorLinks();$('stats').hidden=tab==='reports';const v=view(),s=summarizeView(v);summaryCards(s);if(!contextMatches()||data.reportsLoaded===false){$('stats').querySelectorAll('b').forEach((b,i)=>{if(i>0||!contextMatches())b.textContent='—';});}$('heroDate').textContent=$('date').value;$('heroShift').textContent=shiftLabel($('shift').value);$('reportCount').textContent=v.reports.length?'('+v.reports.length+')':'';
 $('targetStatus').textContent=v.targets.length?v.targets.map(t=>shiftLabel(t.workspaceShift)+' · '+t.line.replace('_',' ')+' · v'+t.version+' · '+t.leader+(t.items.length?'':' · Tidak ada target')).join(' | '):'Target belum diisi untuk pilihan ini. Belum diisi berbeda dengan tidak ada target.';
 $('targetList').innerHTML=s.items.length?s.items.map(targetCard).join(''):'<div class="empty"><strong>Belum ada item target.</strong><br>Atur daftar part dan mesin yang harus dilaporkan pada shift ini.</div>';
 $('targetList').querySelectorAll('[data-target]').forEach(button=>button.onclick=async()=>{
@@ -242,7 +256,7 @@ notify(op.error?'Sebagian permintaan perlu diperiksa: '+op.error:r.result?.state
 }catch(e){op.state=e.confirmed?'rejected':'unknown';op.error=e.message;notify(e.message+'\nID: '+op.id+'\nPermintaan lain tetap dapat digunakan.',true,false);}finally{saveOperations();render();if((op.state==='accepted'||(op.state==='done'&&op.body.action==='reviseApproved'))&&tab==='reports'&&reportSource()==='web')load();}}
 function showTab(name,reload=true){
  const changedSource=tab!==name;
- tab=name;
+ tab=name;updateFilters();
  const u=new URL(location.href);u.searchParams.set('tab',name);history.replaceState(null,'',u.pathname+u.search);
  document.querySelectorAll('.tab').forEach(e=>e.hidden=e.id!==name);
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
@@ -359,7 +373,12 @@ function appendReviewEditor(report){
    .map(([key,original])=>[key,form.elements.namedItem(key).value,String(original??'')])
    .filter(([,value,original])=>value!==original));
  }
+ const issueKeys=['kendala4M','permasalahan','tindakan','pic','jamMulaiKendala','jamSelesaiKendala'];
  function updateActions(){
+  for(const key of issueKeys){
+   const field=form.elements.namedItem(key);
+   if(field)field.parentElement.hidden=form.elements.namedItem('kendala')?.value!=='Ada'&&!field.value;
+  }
   const edited=Object.keys(changes()).length>0;
   label.hidden=!edited;reason.required=edited;submit.hidden=!edited;approve.hidden=revising||edited;
  }
