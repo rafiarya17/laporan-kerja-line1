@@ -273,8 +273,18 @@ dialog form > .actions { position: sticky; bottom: calc(-1 * var(--dialog-pad));
 .leader-help {margin:.6rem 0;color:#37505a}
 .leader-help summary {cursor:pointer;padding:.5rem 0}
 .checking-reports .leader-help,.checking-reports .portal-page-heading {display:none}
-#leaderFilters[hidden],#filterToggle[hidden],#detailDialog label[hidden] {display:none}
-#filterToggle {margin:.4rem 0;min-height:44px;text-align:left}
+#reports .selectbar[hidden],#detailDialog label[hidden] {display:none}
+#leaderFilters {margin-top:0}
+#leaderFilters label,#leaderFilters input,#leaderFilters select {min-width:0;max-width:100%}
+@media(min-width:1100px){
+ #leaderFilters {grid-template-columns:1.05fr .8fr .8fr 1.4fr auto}
+ #leaderFilters label:nth-child(4){grid-column:auto}
+}
+@media(max-width:600px){
+ #leaderFilters {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}
+ #leaderFilters label:first-child {grid-column:1/-1}
+ #leaderFilters label:nth-child(4),#leaderFilters > button {grid-column:auto}
+}
 #detailDialog {width:min(48rem,calc(100% - 1rem));max-width:48rem}
 #detailDialog .production-review .formgrid {grid-template-columns:repeat(6,minmax(0,1fr))}
 #detailDialog .production-review .formgrid label {grid-column:span 3;min-width:0}
