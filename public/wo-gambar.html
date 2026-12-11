@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>Unduh gambar Work Order</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:18px;background:#f4f7f6;color:#163637;font:16px system-ui}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:22px}a{background:#126d64;color:white;border-radius:8px;padding:12px 18px;text-decoration:none;font-weight:650}img{width:100%;height:auto;margin-top:14px;background:white}p:empty{display:none}
+</style>
+<header><h1>Gambar Work Order</h1><a id="save" hidden>Unduh PNG</a></header><p id="message" role="status"></p><img id="preview" hidden alt="Pratinjau Work Order lengkap">
+<script>
+(async function () {
+  const payload = location.hash.slice(1);
+  history.replaceState(null, '', location.pathname);
+  try {
+    const [title, summary, ...lines] = decodeURIComponent(payload).split('\x1e');
+    const rows = lines.map(line => line.split('\x1d'));
+    if (!title || !summary || rows.length < 2 || rows.some(row => row.length !== 9)) throw Error();
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const widths = [100, 220, 355, 180, 105, 105, 115, 120, 410];
+    const width = widths.reduce((a,b) => a+b) + 48;
+    function wrap(value, available) {
+      const output = [];
+      for (const paragraph of value.split(/\r?\n/)) {
+        let line = '';
+        for (const word of paragraph.trim().split(/\s+/)) {
+          if (line && ctx.measureText(line + ' ' + word).width > available) {
+            output.push(line); line = '';
+          }
+          if (line) line += ' ';
+          for (const ch of word) {
+            if (line && ctx.measureText(line + ch).width > available) {
+              output.push(line); line = '';
+            }
+            line += ch;
+          }
+        }
+        output.push(line);
+      }
+      return output;
+    }
+    const font = i => i ? '24px Arial' : 'bold 23px Arial';
+    const layout = rows.map((row,i) => {
+      ctx.font = font(i);
+      const cells = row.map((v,j) => wrap(v, widths[j]-18));
+      return {cells, height: 22 + Math.max(...cells.map(lines => lines.length))*31};
+    });
+    ctx.font = '24px Arial';
+    const sub = wrap(summary,width-60);
+    const top = 95 + sub.length*32;
+    canvas.width = width;
+    canvas.height = top + layout.reduce((h,row) => h+row.height,0) + 24;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,width,canvas.height);
+    ctx.fillStyle = '#133a3c'; ctx.font = 'bold 36px Arial'; ctx.fillText(title,24,48);
+    ctx.font = '24px Arial'; sub.forEach((line,i) => ctx.fillText(line,24,84+i*32));
+    let y = top;
+    layout.forEach(({cells,height},i) => {
+      let x = 24;
+      cells.forEach((lines,j) => {
+        ctx.fillStyle = !i ? '#155d58' : i%2 ? '#ffffff' : '#f0f6f5';
+        ctx.fillRect(x,y,widths[j],height);
+        ctx.strokeStyle = '#bacac7'; ctx.strokeRect(x,y,widths[j],height);
+        ctx.fillStyle = i ? '#102d30' : '#ffffff'; ctx.font = font(i);
+        lines.forEach((line,k) => ctx.fillText(line,x+9,y+32+k*31));
+        x += widths[j];
+      });
+      y += height;
+    });
+    const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+    if (!blob) throw Error();
+    const url = URL.createObjectURL(blob);
+    const link = document.querySelector('#save');
+    link.href = url; link.download = (title+' '+summary.split('|')[0]).replace(/[^\p{L}\d]+/gu,'-').replace(/-$/,'')+'.png';
+    link.hidden = false;
+    const preview = document.querySelector('#preview'); preview.src = url; preview.hidden = false;
+    link.click();
+  } catch {
+    document.querySelector('#message').textContent = 'Gambar belum dapat dibuat. Buka Unduh Gambar dari Work Order yang sudah tersimpan.';
+  }
+})();
+</script></html>
